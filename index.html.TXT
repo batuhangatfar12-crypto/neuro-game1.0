@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neuro-Core: Beyin Haritası</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { --cyan: #00f2ff; --purple: #bc13fe; --green: #39ff14; --gold: #ffcc00; --red: #ff003c; --bg: #010103; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { background: var(--bg); color: white; font-family: 'Orbitron', sans-serif; margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; background-image: radial-gradient(circle at center, #0a0a1a 0%, #010103 100%); }
+
+        /* MATRIX BG */
+        .data-stream { position: fixed; inset: 0; pointer-events: none; opacity: 0.1; font-family: 'Share Tech Mono'; font-size: 10px; color: var(--cyan); z-index: 0; }
+
+        /* HEADER */
+        .header { padding: 15px; z-index: 10; background: rgba(0,0,0,0.6); border-bottom: 1px solid var(--cyan); }
+        .sync-container { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+        .sync-bar { width: 0%; height: 100%; background: var(--cyan); box-shadow: 0 0 15px var(--cyan); transition: 0.5s; }
+
+        /* BEYİN HARİTASI */
+        .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1; }
+        .map-info { font-size: 10px; color: var(--cyan); margin-bottom: 10px; letter-spacing: 2px; text-shadow: 0 0 5px var(--cyan); }
+        
+        .brain-map { position: relative; width: 180px; height: 140px; }
+        .lobe { 
+            position: absolute; width: 100%; height: 100%; 
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(0,242,255,0.1);
+            transition: 1s; border-radius: 40%;
+        }
+        .active-lobe { 
+            background: var(--cyan) !important; 
+            box-shadow: 0 0 40px var(--cyan); 
+            border: 2px solid white !important;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+        /* UI PANEL */
+        .ui-panel { height: 52%; background: rgba(5, 5, 20, 0.98); border-top: 3px solid var(--cyan); border-radius: 35px 35px 0 0; padding: 20px; z-index: 10; box-shadow: 0 -10px 40px rgba(0,0,0,0.8); }
+        .q-text { font-size: 13px; text-align: center; height: 85px; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1.4; }
+        .loc-tag { font-family: 'Share Tech Mono'; color: var(--cyan); font-size: 9px; text-align: center; margin-bottom: 5px; opacity: 0.6; }
+
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-opt { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 14px 5px; font-size: 10px; border-radius: 12px; font-family: 'Orbitron'; transition: 0.2s; }
+        .btn-opt:active { background: var(--cyan); color: #000; transform: scale(0.95); }
+
+        /* POTANSİYEL EKRANI */
+        #final-screen { 
+            position: fixed; inset: 0; background: radial-gradient(circle, #0a0a2a 0%, #000 100%); 
+            z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center;
+        }
+        .badge-anim { width: 100px; height: 100px; border-radius: 50%; box-shadow: 0 0 30px var(--cyan); margin-bottom: 20px; animation: float 3s infinite ease-in-out; background: var(--cyan); display: flex; align-items: center; justify-content: center; color: black; font-weight: bold; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    </style>
+</head>
+<body>
+
+<div class="data-stream" id="stream"></div>
+
+<div id="final-screen">
+    <div class="map-info" style="font-size: 14px;">GİZLİ POTANSİYEL ANALİZİ</div>
+    <div class="badge-anim" id="res-badge">ROZET</div>
+    <h2 id="res-title" style="color: var(--cyan);">TİP: ...</h2>
+    <p id="res-desc" style="font-size: 12px; line-height: 1.6; color: #ccc;"></p>
+    <div id="res-score" style="margin: 20px 0; color: var(--green);"></div>
+    <button class="btn-opt" style="width: 100%; border-color: var(--gold);" onclick="location.reload()">SİSTEMİ YENİDEN BAŞLAT</button>
+</div>
+
+<div class="header">
+    <div class="sync-container"><div class="sync-bar" id="sync-bar"></div></div>
+    <div style="display: flex; justify-content: space-between; font-size: 10px;">
+        <span>PUAN: <span id="v-score">0</span></span>
+        <span>SEVİYE: <span id="v-lvl">...</span></span>
+    </div>
+</div>
+
+<div class="stage">
+    <div class="map-info" id="map-pct">BEYİN HARİTASI: %0</div>
+    <div class="brain-map">
+        <div id="lobe1" class="lobe" style="clip-path: polygon(50% 0, 100% 0, 100% 50%, 50% 50%);"></div>
+        <div id="lobe2" class="lobe" style="clip-path: polygon(0 0, 50% 0, 50% 50%, 0 50%);"></div>
+        <div id="lobe3" class="lobe" style="clip-path: polygon(0 50%, 50% 50%, 50% 100%, 0 100%);"></div>
+        <div id="lobe4" class="lobe" style="clip-path: polygon(50% 50%, 100% 50%, 100% 100%, 50% 100%);"></div>
+        <div id="lobe5" class="lobe" style="width: 60px; height: 40px; top: 110%; left: 60px; border-radius: 50% 50% 0 0;"></div>
+    </div>
+</div>
+
+<div class="ui-panel">
+    <div id="loc-tag" class="loc-tag">ID: BATUHAN_NEURO_OS</div>
+    <div id="q-text" class="q-text">SİSTEM HAZIR. NÖRAL BAĞLANTIYI BAŞLATMAK İÇİN ONAY VERİN.</div>
+    <div class="options-grid" id="options">
+        <button class="btn-opt" style="grid-column: span 2; border-color: var(--cyan);" onclick="startHacking()">BAĞLAN</button>
+    </div>
+</div>
+
+<script>
+    const database = [
+        // 1-6 ÖN LOB (Frontal)
+        { q: "Dilde bulunan ve tat almayı sağlayan reseptör çeşidi hangisidir?", a: "Kemoreseptör", o: ["Fotoreseptör", "Kemoreseptör", "Mekanoreseptör", "Termoreseptör"], l: "TAT MERKEZİ", p: "lobe1" },
+        { q: "Merkezi sinir sistemine dışarıdan gelen uyarıyı taşıyan nöron hangisidir?", a: "Duyu nöronu", o: ["Motor nöron", "Ara nöron", "Duyu nöronu", "Efektör"], l: "DUYU GİRİŞİ", p: "lobe1" },
+        { q: "Beyinden gelen tepkiyi kaslara veya salgı bezlerine ileten nöron hangisidir?", a: "Motor nöron", o: ["Duyu nöronu", "Ara nöron", "Motor nöron", "Glia"], l: "KAS KONTROLÜ", p: "lobe1" },
+        { q: "Nöronda impuls iletiminin gerçekleştiği uzun uzantı hangisidir?", a: "Akson", o: ["Dendrit", "Akson", "Sinaps", "Gövde"], l: "VERİ HATTI", p: "lobe1" },
+        { q: "Sinir sisteminde impuls hızını artıran yağlı kılıf hangisidir?", a: "Miyelin kılıf", o: ["Glia", "Miyelin kılıf", "Sinaps", "Dendrit"], l: "HIZLANDIRICI", p: "lobe1" },
+        { q: "Bir nöronda uyarıyı ilk alan kısa uzantılara ne ad verilir?", a: "Dendrit", o: ["Dendrit", "Akson", "Sinaps", "Gövde"], l: "ALICI UÇLAR", p: "lobe1" },
+
+        // 7-12 YAN LOB (Paryetal)
+        { q: "Sinir hücreleri arasında iletişimin sağlandığı boşluklara ne denir?", a: "Sinaps", o: ["Sinaps", "Boğum", "Kanal", "Düğüm"], l: "GEÇİŞ NOKTASI", p: "lobe2" },
+        { q: "Nöronlara desteklik sağlayan yardımcı hücrelere ne ad verilir?", a: "Glia", o: ["Nefron", "Osteosit", "Glia", "Kondrosit"], l: "DESTEK ÜNİTESİ", p: "lobe2" },
+        { q: "Merkezi Sinir Sistemi (MSS) hangi iki ana yapıdan oluşur?", a: "Beyin ve Omurilik", o: ["Beyin ve Omurilik", "Duyu ve Motor", "Otonom ve Somatik", "Sinaps ve Akson"], l: "SİSTEM ÇEKİRDEĞİ", p: "lobe2" },
+        { q: "İç ve dış çevreden gelen uyarıları algılayan yapılara ne denir?", a: "Reseptör", o: ["Efektör", "Reseptör", "Nöron", "Akson"], l: "SENSÖR KATMANI", p: "lobe2" },
+        { q: "Korku ve heyecan anında kalp atışını hızlandıran sistem hangisidir?", a: "Sempatik", o: ["Parasempatik", "Sempatik", "Somatik", "Otonom"], l: "STRES MODU", p: "lobe2" },
+        { q: "Sindirim ve dinlenme sırasında aktif olan sinir sistemi hangisidir?", a: "Parasempatik", o: ["Sempatik", "Parasempatik", "Somatik", "Motor"], l: "DİNLENME MODU", p: "lobe2" },
+
+        // 13-18 ŞAKAK LOBU (Temporal)
+        { q: "Vücudun denge ve kas koordinasyonunu sağlayan beyin bölümü hangisidir?", a: "Beyincik", o: ["Uç beyin", "Talamus", "Beyincik", "Omurilik soğanı"], l: "DENGE ÜSSÜ", p: "lobe3" },
+        { q: "Diz kapağı refleksi gibi hızlı tepkiler nerede kontrol edilir?", a: "Omurilik", o: ["Beyincik", "Omurilik", "Hipotalamus", "Orta beyin"], l: "REFLEKS YAYI", p: "lobe3" },
+        { q: "Sinapslarda iletimi sağlayan kimyasal maddelere ne denir?", a: "Nörotransmitter", o: ["Enzim", "Hormon", "Nörotransmitter", "Vitamin"], l: "MESAJCILAR", p: "lobe3" },
+        { q: "Solunum ve dolaşım gibi hayati fonksiyonları kim yönetir?", a: "Omurilik soğanı", o: ["Beyincik", "Omurilik soğanı", "Uç beyin", "Talamus"], l: "HAYAT DÜĞÜMÜ", p: "lobe3" },
+        { q: "İstemli kas hareketlerini (yazma, yürüme) hangi sistem yönetir?", a: "Somatik", o: ["Otonom", "Somatik", "Parasempatik", "Sempatik"], l: "HAREKET MERKEZİ", p: "lobe3" },
+        { q: "Uykuda ve baygınlıkta çalışmayan, duyuları beyne dağıtan merkez?", a: "Talamus", o: ["Hipotalamus", "Talamus", "Pons", "Beyincik"], l: "DAĞITICI", p: "lobe3" },
+
+        // 19-24 ARKA LOB (Oksipital)
+        { q: "Mutluluk ve ödül mekanizmasında etkili olan nörotransmitter?", a: "Dopamin", o: ["Dopamin", "Adrenalin", "İnsülin", "Tiroksin"], l: "ÖDÜL KATI", p: "lobe4" },
+        { q: "Göz bebeği refleksini ve görme-işitme reflekslerini yöneten bölüm?", a: "Orta beyin", o: ["Uç beyin", "Orta beyin", "Arka beyin", "Talamus"], l: "OPTİK KONTROL", p: "lobe4" },
+        { q: "MS hastalığında bağışıklık sistemi nöronun hangi kısmına saldırır?", a: "Miyelin kılıf", o: ["Çekirdek", "Miyelin kılıf", "Dendrit", "Sitoplazma"], l: "HASAR ANALİZİ", p: "lobe4" },
+        { q: "Bir nöronda uyarı şiddeti artarsa hangisi değişmez?", a: "İmpuls hızı", o: ["İmpuls sayısı", "Harcanan enerji", "İmpuls hızı", "Oksijen tüketimi"], l: "VERİ TESTİ", p: "lobe4" },
+        { q: "Vücut ısısını, susamayı ve iştahı (homeostasi) yöneten merkez hangisidir?", a: "Hipotalamus", o: ["Talamus", "Hipotalamus", "Epitalamus", "Pons"], l: "İÇ TERMOSTAT", p: "lobe4" },
+        { q: "Kan-beyin bariyerini oluşturarak beyni koruyan glia hücresi?", a: "Astrosit", o: ["Mikroglia", "Astrosit", "Ependim", "Schwann"], l: "FİREWALL", p: "lobe4" },
+
+        // 25-30 BEYİNCİK / ALT MERKEZLER
+        { q: "Beyin omurilik sıvısını (BOS) üreten ve boşlukları döşeyen hücreler?", a: "Ependim", o: ["Ependim", "Oligodendrosit", "Astrosit", "Mikroglia"], l: "SIVI ÜRETİMİ", p: "lobe5" },
+        { q: "Çevresel sinir sisteminde miyelin kılıfı hangi hücre üretir?", a: "Schwann", o: ["Oligodendrosit", "Schwann", "Astrosit", "Glia"], l: "DIŞ BAĞLANTI", p: "lobe5" },
+        { q: "Beyin kabuğu (korteks) hangi olayların merkezidir?", a: "Zeka ve istemli hareket", o: ["Zeka ve istemli hareket", "Refleks", "Denge", "Solunum"], l: "ANA İŞLEMCİ", p: "lobe5" },
+        { q: "Koku duyusu hariç duyuların toplandığı ve sınıflandırıldığı yer?", a: "Talamus", o: ["Hipotalamus", "Talamus", "Beyincik", "Pons"], l: "FİLTRE", p: "lobe5" },
+        { q: "Öğrenilmiş alışkanlıkların (bisiklet sürmek gibi) kontrol merkezi?", a: "Omurilik", o: ["Uç beyin", "Omurilik", "Beyincik", "Talamus"], l: "OTOPİLOT", p: "lobe5" },
+        { q: "İşitilen seslerin anlamlandırıldığı merkez hangisidir?", a: "Wernicke alanı", o: ["Broca alanı", "Wernicke alanı", "Oksipital lob", "Hipofiz"], l: "SES ANALİZİ", p: "lobe5" }
+    ];
+
+    let idx = 0; let score = 0; let startTime;
+
+    function startHacking() {
+        startTime = Date.now();
+        render();
+    }
+
+    function render() {
+        if(idx >= database.length) {
+            showFinalResult();
+            return;
+        }
+
+        const data = database[idx];
+        document.getElementById('v-lvl').innerText = (idx + 1);
+        document.getElementById('q-text').innerText = data.q;
+        document.getElementById('loc-tag').innerText = `KONUM: ${data.l}`;
+        document.getElementById('sync-bar').style.width = ((idx/30)*100) + '%';
+        document.getElementById('map-pct').innerText = `BEYİN HARİTASI: %${Math.floor((idx/30)*100)}`;
+
+        const optDiv = document.getElementById('options');
+        optDiv.innerHTML = '';
+        data.o.forEach(opt => {
+            const b = document.createElement('button');
+            b.className = 'btn-opt';
+            b.innerText = opt;
+            b.onclick = () => {
+                if(opt === data.a) {
+                    score += 200;
+                    document.getElementById('v-score').innerText = score;
+                    document.getElementById(data.p).classList.add('active-lobe');
+                    idx++;
+                    render();
+                } else {
+                    document.body.style.filter = "invert(1) grayscale(1)";
+                    setTimeout(() => document.body.style.filter = "none", 150);
+                }
+            };
+            optDiv.appendChild(b);
+        });
+    }
+
+    function showFinalResult() {
+        const duration = (Date.now() - startTime) / 1000;
+        const screen = document.getElementById('final-screen');
+        const title = document.getElementById('res-title');
+        const desc = document.getElementById('res-desc');
+        const badge = document.getElementById('res-badge');
+
+        screen.style.display = 'flex';
+        document.getElementById('res-score').innerText = `PUAN: ${score} | SÜRE: ${Math.floor(duration)}sn`;
+
+        if(duration < 90) {
+            title.innerText = "HIZLI DÜŞÜNEN";
+            desc.innerText = "Senin nöronların ışık hızında! Bilgiyi anında işliyor ve hata payı bırakmıyorsun. Gerçek bir hafıza şampiyonu olma yolundasın. Daha zor sorulara hazır ol!";
+            badge.innerText = "HIZ";
+            badge.style.background = "var(--cyan)";
+        } else if(score >= 6000) {
+            title.innerText = "HAFIZA ÇAKMASI";
+            desc.innerText = "Biyolojik veri bankan kusursuz çalışıyor. Sinir sisteminin her detayına hakimsin. Sistem seni 'Yüksek Potansiyelli' olarak işaretledi!";
+            badge.innerText = "BİLGİ";
+            badge.style.background = "var(--green)";
+        } else {
+            title.innerText = "MANTIK ŞAMPİYONU";
+            desc.innerText = "Analitik zekan sayesinde sistemi başarıyla çözdün. Her adımda doğru bağlantıları kurarak tam kapasiteye ulaştın!";
+            badge.innerText = "MANTIK";
+            badge.style.background = "var(--gold)";
+        }
+    }
+
+    // MATRIX EFFECT
+    setInterval(() => {
+        const s = document.getElementById('stream');
+        const words = ["NEURAL", "BATUHAN", "SYNC", "HACK", "BEYİN", "İMPULS"];
+        const d = document.createElement('div');
+        d.innerText = words[Math.floor(Math.random()*words.length)];
+        d.style.position = 'absolute'; d.style.left = Math.random()*100 + '%'; d.style.top = '-20px'; d.style.transition = '4s linear';
+        s.appendChild(d);
+        setTimeout(() => d.style.top = '110%', 50);
+        setTimeout(() => d.remove(), 4000);
+    }, 400);
+</script>
+</body>
+</html>
